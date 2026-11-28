@@ -17,19 +17,23 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
 
-      - name: Install Go from go.mod
+      - name: Install Go version from go.mod
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           architecture: x64
           cache: true
 
-      - name: Apply IPv4-first patch
-        run: |
-          git apply --check ./sudoku-ipv4-first.patch
-          git apply ./sudoku-ipv4-first.patch
+      - name: Apply IPv4-first changes
+        run: python3 scripts/apply_ipv4_first.py
 
-      - name: Build binary
+      - name: Format Go files
+        run: gofmt -w pkg/connutil/ipv4.go pkg/connutil/ipv4_test.go
+
+      - name: Test IPv4-first dialer
+        run: go test ./pkg/connutil
+
+      - name: Build Linux amd64 binary
         env:
           GOOS: linux
           GOARCH: amd64
