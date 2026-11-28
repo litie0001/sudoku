@@ -1,0 +1,54 @@
+name: Build IPv4-first Linux amd64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Linux amd64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install Go from go.mod
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          architecture: x64
+          cache: true
+
+      - name: Apply IPv4-first patch
+        run: |
+          git apply --check ./sudoku-ipv4-first.patch
+          git apply ./sudoku-ipv4-first.patch
+
+      - name: Build binary
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        run: |
+          go version
+          go mod download
+          go build -trimpath -ldflags='-s -w' \
+            -o ipv4-first-proxy-linux-amd64 ./cmd/sudoku-tunnel
+
+      - name: Verify binary
+        run: |
+          test -s ./ipv4-first-proxy-linux-amd64
+          file ./ipv4-first-proxy-linux-amd64
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: ipv4-first-proxy-linux-amd64
+          path: ipv4-first-proxy-linux-amd64
+          if-no-files-found: error
+          retention-days: 14
